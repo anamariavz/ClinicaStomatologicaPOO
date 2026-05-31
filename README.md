@@ -26,19 +26,19 @@ Proiectul respectă principiul separării responsabilităților (*Separation of 
 
 ```
 Persoana (abstractă)
-├── Medic          —> specializare medicală (Enum)
+├── Medic          —> specializare medicala (Enum)
 ├── Pacient        —> date de contact (telefon, CNP)
 ├── Asistent       —> personal suport
 └── Tehnician      —> colaborator laborator
 
 Entități independente:
-├── Programare        —> corelează Pacient + Medic + Asistent + dată
-├── Consultatie       —> detalii vizită și diagnostic
-├── Radiografie       —> investigație imagistică legată de consultație
-├── Tratament         —> proceduri, costuri, durată
-├── Proteze           —> legătura tehnician ↔ consultație
-├── MaterialDentar    —> resurse utilizate în cabinet
-└── UtilizareMaterial —> corelează materialele cu tratamentele
+├── Programare        —> coreleaza Pacient + Medic + Asistent + data
+├── Consultatie       —> detalii vizita si diagnostic
+├── Radiografie       —> investigatie imagistica legata de consultatie
+├── Tratament         —> proceduri, costuri, durata
+├── Proteze           —> legatura tehnician ↔ consultatie
+├── MaterialDentar    —> resurse utilizate in cabinet
+└── UtilizareMaterial —> coreleaza materialele cu tratamentele
 ```
 
 ```mermaid
