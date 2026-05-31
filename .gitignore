@@ -1,0 +1,19 @@
+# Compiled files
+*.class
+out/
+
+# Audit log
+audit.csv
+
+# Credentials - nu urca niciodata in repo
+DatabaseConfiguration.java
+
+# IDE
+.idea/
+*.iml
+*.iws
+.vscode/
+
+# OS
+.DS_Store
+Thumbs.db
