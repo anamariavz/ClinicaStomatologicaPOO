@@ -16,6 +16,24 @@ public class CabinetService {
     private final ConsultatieRepository consultatieRepo = new ConsultatieRepository();
     private final AuditService audit = AuditService.getInstance();
 
+    private static final List<Programare> listaProgramariCache = new java.util.ArrayList<>();
+
+    public CabinetService() {
+        try {
+            listaProgramariCache.clear();
+            List<Programare> dinBazaDeDate = programareRepo.findAll();
+
+            System.out.println("[VERIFICARE CONEXIUNE] Am interogat Oracle. Finder-ul a returnat exact "
+                    + (dinBazaDeDate != null ? dinBazaDeDate.size() : "NULL") + " randuri.");
+
+            if (dinBazaDeDate != null) {
+                listaProgramariCache.addAll(dinBazaDeDate);
+            }
+        } catch (Exception e) {
+            System.out.println("[CONEXIUNE PICATA] Eroare directa la citirea tabelei: " + e.getMessage());
+        }
+    }
+
     private boolean existaCnpInSistem(String cnp) {
         if (pacientRepo.findByCnp(cnp) != null) return true;
         if (medicRepo.findByCnp(cnp) != null) return true;
@@ -56,8 +74,64 @@ public class CabinetService {
 
     public Pacient getPacientDupaNume(String nume) {
         return pacientRepo.findAll().stream()
-                .filter(p -> p.getNume().equalsIgnoreCase(nume))
-                .findFirst().orElse(null);
+                .filter(p -> p.getNume().trim().equalsIgnoreCase(nume.trim()))
+                .findFirst()
+                .orElse(null);
+    }
+
+    public Pacient getPacientDupaCnp(String cnp) {
+        return pacientRepo.findByCnp(cnp);
+    }
+
+    public void stergePacient(String cnp) {
+        try {
+            programareRepo.deleteByPacientCnp(cnp);
+
+            pacientRepo.deleteByCnp(cnp);
+
+            listaProgramariCache.removeIf(p -> p != null &&
+                    p.getPacient() != null &&
+                    p.getPacient().getCnp().trim().equals(cnp.trim()));
+
+            System.out.println("[SISTEM] Stergerea in cascada a reusit cu succes (Oracle + RAM)!");
+        } catch (Exception e) {
+            System.err.println("Eroare la procesul de stergere: " + e.getMessage());
+        }
+    }
+
+    public List<Programare> getProgramariPacient(String cnpPacient) {
+        return listaProgramariCache.stream()
+                .filter(p -> p != null &&
+                        p.getPacient() != null &&
+                        p.getPacient().getCnp() != null &&
+                        p.getPacient().getCnp().trim().equals(cnpPacient.trim()))
+                .toList();
+    }
+
+    public boolean seSuprapuneProgramarea(String data, String ora, String cnpMedic, String cnpPacient) {
+        return listaProgramariCache.stream()
+                .anyMatch(p -> {
+                    if (p == null || p.getData() == null || p.getOra() == null) return false;
+                    if (p.getMedic() == null || p.getMedic().getCnp() == null) return false;
+                    if (p.getPacient() == null || p.getPacient().getCnp() == null) return false;
+
+                    String dataDinDB = p.getData().trim();
+                    String oraDinDB = p.getOra().trim();
+                    String cnpMedicDinDB = p.getMedic().getCnp().trim();
+                    String cnpPacientDinDB = p.getPacient().getCnp().trim();
+
+                    boolean acelasiTimp = dataDinDB.equals(data.trim()) && oraDinDB.equals(ora.trim());
+
+                    if (acelasiTimp) {
+                        boolean medicOcupat = cnpMedicDinDB.equals(cnpMedic.trim());
+
+                        boolean pacientOcupat = cnpPacientDinDB.equals(cnpPacient.trim());
+
+                        return medicOcupat || pacientOcupat;
+                    }
+
+                    return false;
+                });
     }
 
     public void adaugaMedic(Medic m) {
@@ -86,6 +160,66 @@ public class CabinetService {
                 .forEach(System.out::println);
     }
 
+    public void stergeMedic(String cnp) {
+        medicRepo.deleteByCnp(cnp);
+        audit.logAction("stergere_medic");
+    }
+
+    public boolean existaProgramareMedic(String data, String ora, String cnpMedic) {
+        return programareRepo.findAll().stream()
+                .anyMatch(p -> p.getData().trim().equals(data.trim()) &&
+                        p.getOra().trim().equals(ora.trim()) &&
+                        p.getMedic().getCnp().trim().equals(cnpMedic.trim()));
+    }
+
+    public boolean areMedicProgramariInZiua(String data, String cnpMedic) {
+        return listaProgramariCache.stream()
+                .anyMatch(p -> {
+                    if (p == null || p.getData() == null || p.getMedic() == null || p.getMedic().getCnp() == null) return false;
+
+                    String dataDinDB = p.getData().trim().toUpperCase(); // ex: "06-JUN-26" sau "2026-06-06"
+                    String dataIntrodusa = data.trim().toUpperCase();    // ex: "2026-06-06"
+                    String cnpDinDB = p.getMedic().getCnp().trim();
+
+                    if (!cnpDinDB.equals(cnpMedic.trim())) return false;
+
+                    if (dataDinDB.equals(dataIntrodusa)) return true;
+
+                    // cazul in care Oracle intoarce formatul clasic "06-JUN-26"
+                    // "2026-06-06" -> an: "26", luna: "06", zi: "06"
+                    if (dataIntrodusa.matches("\\d{4}-\\d{2}-\\d{2}")) {
+                        String[] parti = dataIntrodusa.split("-");
+                        String anScurt = parti[0].substring(2); // "26"
+                        String lunaNumar = parti[1];            // "06"
+                        String zi = parti[2];                   // "06"
+
+                        String lunaText = switch (lunaNumar) {
+                            case "01" -> "JAN"; case "02" -> "FEB"; case "03" -> "MAR";
+                            case "04" -> "APR"; case "05" -> "MAY"; case "06" -> "JUN";
+                            case "07" -> "JUL"; case "08" -> "AUG"; case "09" -> "SEP";
+                            case "10" -> "OCT"; case "11" -> "NOV"; case "12" -> "DEC";
+                            default -> "";
+                        };
+
+                        String formatOracle = zi + "-" + lunaText + "-" + anScurt; // "06-JUN-26"
+                        return dataDinDB.contains(formatOracle) || dataDinDB.equals(formatOracle);
+                    }
+
+                    return false;
+                });
+    }
+
+    public void anuleazaProgramareSpecificata(String data, String ora, String cnpPacient) {
+        programareRepo.deleteSpecifica(data, ora, cnpPacient);
+
+        listaProgramariCache.removeIf(p -> p != null &&
+                p.getData().trim().equalsIgnoreCase(data.trim()) &&
+                p.getOra().trim().equalsIgnoreCase(ora.trim()) &&
+                p.getPacient().getCnp().trim().equalsIgnoreCase(cnpPacient.trim()));
+
+        audit.logAction("anulare_programare_specifica");
+    }
+
     // --- METODE PENTRU ASISTENȚI ---
 
     public void adaugaAsistent(Asistent a) {
@@ -103,9 +237,14 @@ public class CabinetService {
                 .findFirst().orElse(null);
     }
 
+    public Asistent getAsistentDupaCnp(String cnp) {
+        return asistentRepo.findByCnp(cnp);
+    }
+
     public void creeazaProgramare(Programare p) {
         programareRepo.insert(p);
-        audit.logAction("creeaza_programare");
+        listaProgramariCache.add(p);
+        audit.logAction("creare_programare");
     }
 
     public void afiseazaProgramari() {
@@ -214,6 +353,10 @@ public class CabinetService {
         } else {
             consultatii.forEach(System.out::println);
         }
+    }
+
+    public Consultatie getConsultatieDupaId(int id) {
+        return consultatieRepo.findById(id);
     }
 
 }

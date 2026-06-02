@@ -41,7 +41,7 @@ public class ProgramareRepository {
     }
 
     public List<Programare> findAll() {
-        String sql = "SELECT p.Data_Programare, p.Ora_Programare, p.Status, " +
+        String sql = "SELECT p.Data_Programare, p.Ora_Programare, p.Status, p.CNP_Pacient, p.CNP_Medic, " +
                 "       pac.Nume as pac_nume, pac.Prenume as pac_prenume, pac.Telefon, " +
                 "       med.Nume as med_nume, med.Prenume as med_prenume, " +
                 "       asist.Nume as asist_nume, asist.Prenume as asist_prenume " +
@@ -54,14 +54,14 @@ public class ProgramareRepository {
         return genericRepo.executeQuery(sql, rs -> {
             try {
                 Pacient pacient = new Pacient(
-                        rs.getString("pac_nume") != null ? "N/A" : null,
+                        rs.getString("CNP_Pacient"),
                         rs.getString("pac_nume"),
                         rs.getString("pac_prenume"),
                         rs.getString("Telefon")
                 );
 
                 Medic medic = new Medic(
-                        null,
+                        rs.getString("CNP_Medic"),
                         rs.getString("med_nume"),
                         rs.getString("med_prenume"),
                         null
@@ -92,8 +92,7 @@ public class ProgramareRepository {
     }
 
     public List<Programare> findByPacientCnp(String cnp) {
-
-        String sql = "SELECT p.Data_Programare, p.Ora_Programare, p.Status, " +
+        String sql = "SELECT p.Data_Programare, p.Ora_Programare, p.Status, p.CNP_Medic, " +
                 "       pac.Nume as pac_nume, pac.Prenume as pac_prenume, pac.Telefon, " +
                 "       med.Nume as med_nume, med.Prenume as med_prenume, " +
                 "       asist.Nume as asist_nume, asist.Prenume as asist_prenume " +
@@ -114,7 +113,7 @@ public class ProgramareRepository {
                 );
 
                 Medic medic = new Medic(
-                        null,
+                        rs.getString("CNP_Medic"),
                         rs.getString("med_nume"),
                         rs.getString("med_prenume"),
                         null
@@ -149,4 +148,15 @@ public class ProgramareRepository {
         genericRepo.executeUpdate(sql, cnp);
         System.out.println("Programarea a fost stearsa din baza de date.");
     }
+
+    public void deleteSpecifica(String data, String ora, String cnpPacient) {
+        String sql = "DELETE FROM programare WHERE " +
+                "DATA_PROGRAMARE = TO_DATE(?, 'YYYY-MM-DD HH24:MI:SS') " +
+                "AND ORA_PROGRAMARE = ? " +
+                "AND CNP_Pacient = ?";
+
+        genericRepo.executeUpdate(sql, data.trim(), ora.trim(), cnpPacient.trim());
+        System.out.println("✅ [ORACLE] Comanda DELETE a fost salvata definitiv pe disc.");
+    }
+
 }

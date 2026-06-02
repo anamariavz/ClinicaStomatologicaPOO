@@ -9,9 +9,8 @@ public class AuditService {
     private static AuditService instance;
     private final String filePath = "audit.csv";
 
-    private AuditService() {} // constructor privat specific Singleton
+    private AuditService() {}
 
-    // metoda de acces a instantei
     public static AuditService getInstance() {
         if (instance == null) {
             instance = new AuditService();

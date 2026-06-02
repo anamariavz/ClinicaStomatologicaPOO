@@ -49,7 +49,6 @@ public class PacientRepository {
         String sql = "UPDATE pacient SET Telefon = ? WHERE CNP_Pacient = ?";
 
         genericRepo.executeUpdate(sql, noulTelefon, cnp);
-        System.out.println("Numarul de telefon actualizat cu succes!");
     }
 
     // 4. DELETE - Stergere pacient
@@ -57,7 +56,6 @@ public class PacientRepository {
         String sql = "DELETE FROM pacient WHERE CNP_Pacient = ?";
 
         genericRepo.executeUpdate(sql, cnp);
-        System.out.println("Pacientul a fost sters din baza de date!");
     }
 
     public Pacient findByCnp(String cnp) {

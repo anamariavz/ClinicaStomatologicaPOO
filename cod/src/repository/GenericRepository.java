@@ -26,10 +26,13 @@ public class GenericRepository<T> {
         try(Connection conn = DatabaseConfiguration.getConnection();
             PreparedStatement pstmt = conn.prepareStatement(sql)) {
 
+            conn.setAutoCommit(false);
+
             for (int i = 0; i < params.length; i++) {
                 pstmt.setObject(i + 1, params[i]);
             }
             pstmt.executeUpdate();
+            conn.commit();
         } catch (SQLException e) {
             System.err.println("Eroare la executia operatiei generice: " + e.getMessage());
         }

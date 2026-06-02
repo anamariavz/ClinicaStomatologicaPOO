@@ -43,19 +43,11 @@ public class MedicRepository {
         });
     }
 
-    public void updateSpecializare(String cnp, Specializare nouaSpec) {
-        String sql = "UPDATE medic SET Specializare = ? WHERE CNP_Medic = ?";
-
-        genericRepo.executeUpdate(sql, nouaSpec.toString(), cnp, cnp);
-        System.out.println("Specializarea actualizata cu succes!");
-    }
-
     // 4. DELETE - Stergere medic
     public void deleteByCnp(String cnp) {
         String sql = "DELETE FROM medic WHERE CNP_Medic = ?";
 
         genericRepo.executeUpdate(sql, cnp);
-        System.out.println("Medicul a fost eliminat cu succes, alaturi de toate legaturile aferente!");
     }
 
     public Medic findByCnp(String cnp) {

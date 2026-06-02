@@ -4,6 +4,8 @@ import model.*;
 import service.CabinetService;
 import service.AuditService;
 
+import java.util.List;
+
 public class Main {
     private static final CabinetService service = new CabinetService();
     private static final AuditService auditService = AuditService.getInstance();
@@ -45,6 +47,7 @@ public class Main {
             System.out.println("3. Editeaza nr telefon pacient");
             System.out.println("4. Cauta Pacient dupa CNP");
             System.out.println("5. Afiseaza Istoric Medical Pacient");
+            System.out.println("6. Stergere Pacient");
             System.out.println("0. Inapoi");
             System.out.print("Selectati optiunea: ");
             String subOpt = InputValidator.citesteOptiune();
@@ -63,8 +66,16 @@ public class Main {
                 }
                 case "3" -> {
                     String cnpU = InputValidator.citesteCNP("Introdu CNP pacient: ");
-                    String tU   = InputValidator.citesteTelefon("Introdu noul telefon: ");
-                    service.actualizeazaTelefonPacient(cnpU, tU);
+
+                    Pacient pacientExistent = service.getPacientDupaCnp(cnpU);
+
+                    if (pacientExistent != null) {
+                        String tU = InputValidator.citesteTelefon("Introdu noul telefon: ");
+                        service.actualizeazaTelefonPacient(cnpU, tU);
+                        System.out.println("Numarul de telefon a fost actualizat cu succes!");
+                    } else {
+                        System.out.println("Operatiunea de actualizare a fost anulata! Verificati daca pacientul exista in baza de date");
+                    }
                 }
                 case "4" -> {
                     String cnp = InputValidator.citesteCNP("Introdu CNP pentru cautare: ");
@@ -73,6 +84,17 @@ public class Main {
                 case "5" -> {
                     String cnp = InputValidator.citesteCNP("Introdu CNP Pacient pentru istoric medical: ");
                     service.afiseazaIstoricPacient(cnp);
+                }
+                case "6" -> {
+                    String cnp = InputValidator.citesteCNP("Introdu CNP-ul pacientului pe care vrei sa il STERGI: ");
+                    Pacient pacientExistent = service.getPacientDupaCnp(cnp);
+
+                    if (pacientExistent != null) {
+                        service.stergePacient(cnp);
+                        System.out.println("Pacientul " + pacientExistent.getNume() + " si toate programarile sale au fost sterse cu succes!");
+                    } else {
+                        System.out.println("Eroare: Nu exista niciun pacient cu acest CNP in baza de date.");
+                    }
                 }
                 case "0" -> {
                     running = false;
@@ -92,6 +114,7 @@ public class Main {
             System.out.println("1. Adauga Medic");
             System.out.println("2. Adauga Asistent");
             System.out.println("3. Cauta Medic dupa Specializare");
+            System.out.println("4. Stergere Medic");
             System.out.println("0. Inapoi");
             System.out.print("Selectati optiunea: ");
             String subOpt = InputValidator.citesteOptiune();
@@ -99,25 +122,37 @@ public class Main {
             switch (subOpt) {
                 case "1" -> {
                     String cnpMedic = InputValidator.citesteCNP("Introdu CNP: ");
-                    String numeMedic = InputValidator.citesteNume("Introdu Nume: ");
-                    String prenumeMedic = InputValidator.citesteNume("Introdu Prenume: ");
+                    Medic medicExistent = service.getMedicDupaCnp(cnpMedic);
 
-                    Specializare[] specializari = Specializare.values();
-                    System.out.println("Selecteaza Specializarea:");
-                    for (int i = 0; i < specializari.length; i++)
-                        System.out.println((i + 1) + ". " + specializari[i].getNume());
+                    if (medicExistent == null) {
+                        String numeMedic = InputValidator.citesteNume("Introdu Nume: ");
+                        String prenumeMedic = InputValidator.citesteNume("Introdu Prenume: ");
 
-                    int idxSpec = InputValidator.citesteInt("Optiunea: ") - 1;
-                    service.adaugaMedic(new Medic(cnpMedic, numeMedic, prenumeMedic, specializari[idxSpec]));
-                    System.out.println("Medicul a fost adaugat cu succes!");
+                        Specializare[] specializari = Specializare.values();
+                        System.out.println("Selecteaza Specializarea:");
+                        for (int i = 0; i < specializari.length; i++)
+                            System.out.println((i + 1) + ". " + specializari[i].getNume());
+                        int idxSpec = InputValidator.citesteInt("Optiunea: ") - 1;
+                        service.adaugaMedic(new Medic(cnpMedic, numeMedic, prenumeMedic, specializari[idxSpec]));
+
+                        System.out.println("Medicul a fost adaugat cu succes!");
+                    } else {
+                        System.out.println("Exista deja un medic cu acest CNP! Adaugarea a fost respinsa!");
+                    }
                 }
                 case "2" -> {
                     String cnpAsistent = InputValidator.citesteCNP("Introdu CNP: ");
-                    String numeAsistent = InputValidator.citesteNume("Introdu Nume: ");
-                    String prenumeAsistent = InputValidator.citesteNume("Introdu Prenume: ");
+                    Asistent asitentExistent = service.getAsistentDupaCnp(cnpAsistent);
+                    if (asitentExistent == null) {
+                        String numeAsistent = InputValidator.citesteNume("Introdu Nume: ");
+                        String prenumeAsistent = InputValidator.citesteNume("Introdu Prenume: ");
 
-                    service.adaugaAsistent(new Asistent(cnpAsistent, numeAsistent, prenumeAsistent));
-                    System.out.println("Asistentul a fost adaugat cu succes!");
+                        service.adaugaAsistent(new Asistent(cnpAsistent, numeAsistent, prenumeAsistent));
+                        System.out.println("Asistentul a fost adaugat cu succes!");
+                    } else {
+                        System.out.println("Exista deja un asistent cu acest CNP! Adaugarea a fost respinsa!");
+                    }
+
                 }
                 case "3" -> {
                     Specializare[] specs = Specializare.values();
@@ -127,6 +162,17 @@ public class Main {
 
                     int sel = InputValidator.citesteInt("Optiunea: ") - 1;
                     service.cautaMedicDupaSpecializare(specs[sel]);
+                }
+                case "4" -> {
+                    String cnp = InputValidator.citesteCNP("Introdu CNP-ul medicului pe care vrei sa il STERGI: ");
+                    Medic medicExistent = service.getMedicDupaCnp(cnp);
+
+                    if (medicExistent != null) {
+                        service.stergeMedic(cnp);
+                        System.out.println("Medicul " + medicExistent.getNume() + " a fost sters cu succes, alaturi de toate legaturile aferente!");
+                    } else {
+                        System.out.println("Eroare: Nu exista niciun medic cu acest CNP in baza de date.");
+                    }
                 }
                 case "0" -> {
                     running = false;
@@ -169,10 +215,19 @@ public class Main {
                     Asistent a= service.getAsistentDupaNume(numeAsistent);
 
                     if (p != null && m != null && a != null) {
-                        service.creeazaProgramare(new Programare(d, o, a, m, p, "confirmat"));
-                        System.out.println("Programarea a fost creata cu succes!");
+
+                        int totalInainte = service.getProgramariPacient(p.getCnp()).size();
+                        System.out.println("Inainte de validare, Java vede " + totalInainte + " programari pentru acest pacient.");
+
+                        if (service.seSuprapuneProgramarea(d, o, m.getCnp(), p.getCnp())) {
+                            System.out.println("Eroare: Programarea nu poate fi creata! Data/Ora este deja ocupata.");
+                        } else {
+                            service.creeazaProgramare(new Programare(d, o, a, m, p, "confirmat"));
+                            System.out.println("Programarea a fost creata cu succes!");
+                        }
+
                     } else {
-                        System.out.println("Eroare: una dintre persoane nu a fost gasita in baza de date!");
+                        System.out.println("Eroare: Una dintre persoane nu a fost gasita in baza de date!");
                     }
                 }
                 case "2" -> {
@@ -180,11 +235,40 @@ public class Main {
                 }
                 case "3" -> {
                     String nAnulare = InputValidator.citesteNume("Introdu numele pacientului pentru anulare: ");
-                    Pacient pAnul   = service.getPacientDupaNume(nAnulare);
+                    Pacient pAnul = service.getPacientDupaNume(nAnulare);
+
                     if (pAnul != null) {
-                        service.anuleazaProgramare(pAnul);
+                        List<Programare> programariPacient = service.getProgramariPacient(pAnul.getCnp());
+
+                        if (programariPacient.isEmpty()) {
+                            System.out.println("Acest pacient nu are nicio programare activa.");
+                        }
+                        else if (programariPacient.size() == 1) {
+                            Programare unica = programariPacient.get(0);
+                            service.anuleazaProgramareSpecificata(unica.getData(), unica.getOra(), pAnul.getCnp());
+                            System.out.println("Programarea unica a pacientului a fost anulata cu succes!");
+                        }
+                        else {
+                            System.out.println("\n S-au gasit mai multe programari pentru pacientul " + pAnul.getNume() + ":");
+                            for (int i = 0; i < programariPacient.size(); i++) {
+                                Programare prog = programariPacient.get(i);
+                                System.out.println((i + 1) + ". Data: " + prog.getData() + " | Ora: " + prog.getOra() + " | La Medicul: " + prog.getMedic().getNume());
+                            }
+
+                            int optiuneStergere = InputValidator.citesteInt("Selectati numarul programrii pe care doriti sa o stergeti: ");
+
+                            if (optiuneStergere > 0 && optiuneStergere <= programariPacient.size()) {
+                                Programare progDeSters = programariPacient.get(optiuneStergere - 1);
+
+                                service.anuleazaProgramareSpecificata(progDeSters.getData(), progDeSters.getOra(), pAnul.getCnp());
+
+                                System.out.println("Programarea selectata a fost anulata cu succes din baza de date!");
+                            } else {
+                                System.out.println("Optiune invalida! Operatiunea de anulare a fost abandonata.");
+                            }
+                        }
                     } else {
-                        System.out.println("Eroare: pacientul nu a fost gasit in baza de date!");
+                        System.out.println("Eroare: Pacientul nu a fost gasit in baza de date!");
                     }
                 }
                 case "4" -> {
@@ -202,14 +286,21 @@ public class Main {
                 case "6" -> {
                     int codConsultatie = InputValidator.citesteInt("Introdu Cod Consultatie: ");
                     String data = InputValidator.citesteData("Introdu Data Consultatiei (ex: 2026-05-15): ");
-                    String diagnostic = InputValidator.citesteText("Introdu Diagnosticul: ");
                     String cnpMedic = InputValidator.citesteCNP("Introdu CNP-ul Medicului: ");
-                    String tipConsultatie = InputValidator.citesteText("Introdu Tipul Consultatiei (ex: initiala/ulterioara): ");
 
                     Medic medic = service.getMedicDupaCnp(cnpMedic);
                     if (medic != null) {
-                        service.adaugaConsultatie(new Consultatie(codConsultatie, data, diagnostic, medic, tipConsultatie));
-                        System.out.println("Consultatia a fost inregistrata cu succes!");
+
+                        if (service.areMedicProgramariInZiua(data, cnpMedic)) {
+                            String diagnostic = InputValidator.citesteText("Introdu Diagnosticul: ");
+                            String tipConsultatie = InputValidator.citesteText("Introdu Tipul Consultatiei (ex: initiala/ulterioara): ");
+
+                            service.adaugaConsultatie(new Consultatie(codConsultatie, data, diagnostic, medic, tipConsultatie));
+                            System.out.println("Consultatia a fost inregistrata cu succes!");
+                        } else {
+                            System.out.println("Eroare: Dr. " + medic.getNume() + " nu are nicio programare inregistrata in data de " + data + ". Nu se poate adauga o consultatie!");
+                        }
+
                     } else {
                         System.out.println("Eroare: medicul cu CNP-ul introdus nu a fost gasit!");
                     }
@@ -244,15 +335,23 @@ public class Main {
 
             switch (subOpt) {
                 case "1" -> {
-                    int codTratament = InputValidator.citesteInt("Introdu Cod Tratament: ");
                     int codConsult = InputValidator.citesteInt("Introdu Cod Consultatie: ");
-                    String status = InputValidator.citesteText("Introdu Status (in_desfasurare/terminat): ");
-                    String tipTratament = InputValidator.citesteText("Introdu Tip Tratament: ");
-                    int costTratament = InputValidator.citesteInt("Introdu Cost Tratament: ");
-                    int durata = InputValidator.citesteInt("Introdu Durata Tratament: ");
+                    Consultatie consultatieExistenta = service.getConsultatieDupaId(codConsult);
 
-                    service.adaugaTratament(new Tratament(codTratament, codConsult, status, tipTratament, costTratament, durata));
-                    System.out.println("Tratamentul a fost inregistrat cu succes!");
+                    if (consultatieExistenta != null) {
+                        int codTratament = InputValidator.citesteInt("Introdu Cod Tratament: ");
+
+                        String status = InputValidator.citesteText("Introdu Status (in_desfasurare/terminat): ");
+                        String tipTratament = InputValidator.citesteText("Introdu Tip Tratament: ");
+                        int costTratament = InputValidator.citesteInt("Introdu Cost Tratament: ");
+                        int durata = InputValidator.citesteInt("Introdu Durata Tratament: ");
+
+                        service.adaugaTratament(new Tratament(codTratament, codConsult, status, tipTratament, costTratament, durata));
+
+                        System.out.println("Tratamentul a fost inregistrat cu succes!");
+                    } else {
+                        System.out.println("Eroare: Consultatia cu codul " + codConsult + " nu exista in baza de date! Trebuie sa adaugati intai consultatia (Meniul 3, optiunea 6).");
+                    }
                 }
                 case "2" -> {
                     service.afiseazaToateTratamentele();

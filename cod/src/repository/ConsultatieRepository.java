@@ -31,6 +31,27 @@ public class ConsultatieRepository {
         );
     }
 
+    public Consultatie findById(int id) {
+        String sql = "SELECT * FROM consultatie WHERE COD_CONSULTATIE = ?";
+
+        List<Consultatie> rezultate = genericRepo.executeQuery(sql, rs -> {
+            try {
+                return new Consultatie(
+                        rs.getInt("COD_CONSULTATIE"),
+                        rs.getString("Data_Consultatie"),
+                        rs.getString("Diagnostic"),
+                        null,
+                        rs.getString("Tip_Consultatie")
+                );
+            } catch (Exception e) {
+                System.err.println("Eroare la mapare findById consultatie: " + e.getMessage());
+                return null;
+            }
+        }, id);
+
+        return rezultate.isEmpty() ? null : rezultate.get(0);
+    }
+
     public List<Consultatie> findAll() {
         String sql = "SELECT c.Cod_Consultatie, c.Data_Consultatie, c.Diagnostic, c.Tip_Consultatie, " +
                 "       m.Nume as med_nume, m.Prenume as med_prenume " +
