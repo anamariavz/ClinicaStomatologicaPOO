@@ -156,7 +156,7 @@ public class ProgramareRepository {
                 "AND CNP_Pacient = ?";
 
         genericRepo.executeUpdate(sql, data.trim(), ora.trim(), cnpPacient.trim());
-        System.out.println("✅ [ORACLE] Comanda DELETE a fost salvata definitiv pe disc.");
+        System.out.println("[ORACLE] Comanda DELETE a fost salvata definitiv pe disc.");
     }
 
 }
